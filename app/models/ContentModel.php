@@ -17,6 +17,12 @@ class ContentModel
     /** 一覧の絞り込みに使える列 */
     private const FILTER_COLUMNS = ["type_id", "category_id", "writer_id"];
 
+    /** 一覧の並べ替えに使える列 */
+    public const SORT_COLUMNS = ["title"];
+
+    /** 既定の並び順（公開日時の新しい順、公開日時のない下書きは最後） */
+    private const DEFAULT_ORDER = "c.published_at IS NULL, c.published_at DESC, c.id DESC";
+
     /**
      * 指定したIDのコンテンツを取得
      *
@@ -38,13 +44,16 @@ class ContentModel
     }
 
     /**
-     * サイトのコンテンツ一覧を取得（公開日時の新しい順、公開日時のない下書きは最後）
+     * サイトのコンテンツ一覧を取得
+     * 並び順は既定で公開日時の新しい順（公開日時のない下書きは最後）、`$sort`指定時はその列の順（同値はIDで同じ向き）
      *
      * @param int $siteId
      * @param array<string,int> $filters 絞り込み（type_id / category_id / writer_id / tag_id => ID）
      * @param bool $includeUnpublished 下書き・公開予約中も含めるか
      * @param int $index (一行目の行番号: ページ番号✕ページあたり行数)
      * @param int $perPage
+     * @param ?string $sort 並べ替える列（`SORT_COLUMNS`以外は既定の並び順）
+     * @param bool $descending `$sort`を降順にするか
      * @return array
      */
     public static function listBySite(
@@ -52,14 +61,21 @@ class ContentModel
         array $filters,
         bool $includeUnpublished,
         int $index,
-        int $perPage
+        int $perPage,
+        ?string $sort = null,
+        bool $descending = false
     ): array {
         [$where, $params] = self::listCondition($siteId, $filters, $includeUnpublished);
         $params[] = $index;
         $params[] = $perPage;
 
-        $sql = "SELECT c.* FROM contents c WHERE {$where}"
-            . " ORDER BY c.published_at IS NULL, c.published_at DESC, c.id DESC LIMIT ?, ?";
+        // 列名は固定の一覧から選ぶ（外部の値を列名に使わない）
+        $direction = $descending ? "DESC" : "ASC";
+        $order = in_array($sort, self::SORT_COLUMNS, true)
+            ? "c.{$sort} {$direction}, c.id {$direction}"
+            : self::DEFAULT_ORDER;
+
+        $sql = "SELECT c.* FROM contents c WHERE {$where} ORDER BY {$order} LIMIT ?, ?";
         return BaseModel::fetchAll($sql, $params);
     }
 

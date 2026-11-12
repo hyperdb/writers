@@ -766,7 +766,7 @@
                 "tags": ["contents"],
                 "operationId": "listContents",
                 "summary": "サイトのコンテンツ一覧取得",
-                "description": "トークンなし: 公開中（`status`が`published`かつ`published_at`が現在日時以前）のみ。\nトークンあり: サイトの執筆者（管理者を含む）は下書き・公開予約も含めて返す。それ以外のユーザーは公開中のみ（`403`にはしない）。\n並び順: 公開日時の新しい順（公開日時のない下書きは最後）。一覧にも`body`が含まれます。",
+                "description": "トークンなし: 公開中（`status`が`published`かつ`published_at`が現在日時以前）のみ。\nトークンあり: サイトの執筆者（管理者を含む）は下書き・公開予約も含めて返す。それ以外のユーザーは公開中のみ（`403`にはしない）。\n並び順: 公開日時の新しい順（公開日時のない下書きは最後）。`sort`を指定した場合はその項目の順（同じ値はIDで同じ向き。文字列はDBの照合順序で比較し、日本語は読み順にならない）。一覧にも`body`が含まれます。",
                 "security": [{}, { "bearerAuth": [] }],
                 "parameters": [
                     { "$ref": "#/components/parameters/Page" },
@@ -794,7 +794,9 @@
                         "in": "query",
                         "description": "執筆者の`key`で絞り込む",
                         "schema": { "type": "string" }
-                    }
+                    },
+                    { "$ref": "#/components/parameters/ContentSort" },
+                    { "$ref": "#/components/parameters/ContentOrder" }
                 ],
                 "responses": {
                     "200": { "$ref": "#/components/responses/ContentList" },
@@ -864,7 +866,9 @@
                         "in": "query",
                         "description": "執筆者の`key`で絞り込む",
                         "schema": { "type": "string" }
-                    }
+                    },
+                    { "$ref": "#/components/parameters/ContentSort" },
+                    { "$ref": "#/components/parameters/ContentOrder" }
                 ],
                 "responses": {
                     "200": { "$ref": "#/components/responses/ContentList" },
@@ -1029,6 +1033,18 @@
                 "in": "query",
                 "description": "1ページあたりの件数（0以下は既定値、上限を超える値は上限として扱う）。上限: 10",
                 "schema": { "type": "integer", "default": 10, "maximum": 10 }
+            },
+            "ContentSort": {
+                "name": "sort",
+                "in": "query",
+                "description": "並べ替える項目。指定した場合は公開日時の並び順を使わない。対象外の値は無視する（既定の並び順）",
+                "schema": { "type": "string", "enum": ["title"] }
+            },
+            "ContentOrder": {
+                "name": "order",
+                "in": "query",
+                "description": "`sort`の向き（`asc`: 昇順、`desc`: 降順）。対象外の値は`asc`として扱う。`sort`がなければ無視する",
+                "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" }
             },
             "Id": {
                 "name": "id",

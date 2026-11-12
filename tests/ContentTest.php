@@ -277,6 +277,37 @@ class ContentTest extends DbTestCase
         $this->assertSame(404, $this->response()[0]);
     }
 
+    /**
+     * 並べ替えのテストケース（クエリパラメーター、期待するタイトルの順）
+     *
+     * @return array<string, array{0: array, 1: array<int,string>}>
+     */
+    public static function sortProvider(): array
+    {
+        return [
+            '昇順' => [['sort' => 'title', 'order' => 'asc'], ['a', 'b', 'c']],
+            '降順' => [['sort' => 'title', 'order' => 'desc'], ['c', 'b', 'a']],
+            'orderなしは昇順' => [['sort' => 'title'], ['a', 'b', 'c']],
+            '不正なorderは昇順' => [['sort' => 'title', 'order' => 'x'], ['a', 'b', 'c']],
+            // 公開日時の新しい順（cが最新）
+            '対象外のsortは既定の並び順' => [['sort' => 'body', 'order' => 'asc'], ['c', 'a', 'b']],
+        ];
+    }
+
+    #[DataProvider('sortProvider')]
+    public function testGetListByTypeSortsByField(array $query, array $expected): void
+    {
+        $typeId = HashTools::decodeSqid($this->typeKey);
+        $this->createContent(['title' => 'b', 'type_id' => $typeId, 'published_at' => '2026-01-01 00:00:00']);
+        $this->createContent(['title' => 'c', 'type_id' => $typeId, 'published_at' => '2026-03-01 00:00:00']);
+        $this->createContent(['title' => 'a', 'type_id' => $typeId, 'published_at' => '2026-02-01 00:00:00']);
+        Flight::request()->query->setData($query);
+
+        (new Content())->getList($this->siteKey, $this->typeKey);
+
+        $this->assertSame($expected, array_column($this->response()[1]['data'], 'title'));
+    }
+
     /*
      * GET /sites/@site/contents/@type/count
      */

@@ -110,12 +110,16 @@ class Content extends Base implements SiteScopedMethod
         }
 
         $paging = $this->getPagingParams();
+        // 対象外の`sort`は無視、`desc`以外の`order`は昇順として扱う
+        $sort = $this->getStringParam("sort");
         $list = ContentModel::listBySite(
             $siteId,
             $filters,
             $includeUnpublished,
             $paging["page"] * $paging["rows"],
-            $paging["rows"]
+            $paging["rows"],
+            in_array($sort, ContentModel::SORT_COLUMNS, true) ? $sort : null,
+            strtolower($this->getStringParam("order")) === "desc"
         );
         $rows = array_map(fn($row): array => $row->getData(), $list);
 
